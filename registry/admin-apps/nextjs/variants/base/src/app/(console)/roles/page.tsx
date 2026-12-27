@@ -1,12 +1,23 @@
 "use client";
 
 import { useAbility } from "@casl/react";
-import { type ColumnDef, type PaginationState, type SortingState, getCoreRowModel, getPaginationRowModel, getSortedRowModel, useReactTable } from "@tanstack/react-table";
+import {
+  type PaginationState,
+  type SortingState,
+  useTable,
+} from "@tanstack/react-table";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useDebounce } from "use-debounce";
-import { ChevronDownIcon, EyeIcon, PencilIcon, PlusIcon, PowerIcon, Trash2Icon } from "lucide-react";
+import {
+  ChevronDownIcon,
+  EyeIcon,
+  PencilIcon,
+  PlusIcon,
+  PowerIcon,
+  Trash2Icon,
+} from "lucide-react";
 import { AuthApiError, type RoleSummary } from "@simple-auth-kit/auth-client";
 import { AlertModal } from "@/components/alert-modal";
 import { Breadcrumb } from "@/components/breadcrumb";
@@ -15,13 +26,37 @@ import { PermissionRequired } from "@/components/permission-required";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { DataTable } from "@/components/ui/data-table";
-import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  DataTable,
+  type DataTableColumn,
+  features,
+} from "@/components/ui/data-table";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import { PERMISSIONS, hasPermission, missingPermissionHint, type AppAbility } from "@/lib/ability";
+import {
+  PERMISSIONS,
+  hasPermission,
+  missingPermissionHint,
+  type AppAbility,
+} from "@/lib/ability";
 import { authClient } from "@/lib/auth-client";
 import { toast } from "sonner";
 
@@ -33,11 +68,16 @@ export default function RolesPage() {
   const [searchKey] = useDebounce(search, 500);
   const [status, setStatus] = useState<"" | "active" | "inactive">("");
   const [sorting, setSorting] = useState<SortingState>([]);
-  const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 20 });
+  const [pagination, setPagination] = useState<PaginationState>({
+    pageIndex: 0,
+    pageSize: 20,
+  });
 
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pendingRole, setPendingRole] = useState<RoleSummary | null>(null);
-  const [pendingAction, setPendingAction] = useState<"status" | "delete" | null>(null);
+  const [pendingAction, setPendingAction] = useState<
+    "status" | "delete" | null
+  >(null);
   const [pendingBusy, setPendingBusy] = useState(false);
 
   const { data, isLoading, isError, error, refetch } = useQuery({
@@ -53,7 +93,12 @@ export default function RolesPage() {
     let items = data ?? [];
     if (searchKey) {
       const q = searchKey.toLowerCase();
-      items = items.filter((r) => r.name.toLowerCase().includes(q) || r.slug.toLowerCase().includes(q) || r.displayName.toLowerCase().includes(q));
+      items = items.filter(
+        (r) =>
+          r.name.toLowerCase().includes(q) ||
+          r.slug.toLowerCase().includes(q) ||
+          r.displayName.toLowerCase().includes(q),
+      );
     }
     if (status === "active") items = items.filter((r) => r.isActive);
     if (status === "inactive") items = items.filter((r) => !r.isActive);
@@ -85,8 +130,12 @@ export default function RolesPage() {
     setPendingBusy(true);
     try {
       if (pendingAction === "status") {
-        await authClient.updateRole(pendingRole.id, { isActive: !pendingRole.isActive });
-        toast.success(pendingRole.isActive ? "Role deactivated." : "Role activated.");
+        await authClient.updateRole(pendingRole.id, {
+          isActive: !pendingRole.isActive,
+        });
+        toast.success(
+          pendingRole.isActive ? "Role deactivated." : "Role activated.",
+        );
       } else {
         await authClient.deleteRole(pendingRole.id);
         toast.success(`Role "${pendingRole.name}" deleted.`);
@@ -96,13 +145,17 @@ export default function RolesPage() {
       setPendingAction(null);
       await refetch();
     } catch (err) {
-      toast.error(err instanceof AuthApiError ? err.message : "That action failed. Try again.");
+      toast.error(
+        err instanceof AuthApiError
+          ? err.message
+          : "That action failed. Try again.",
+      );
     } finally {
       setPendingBusy(false);
     }
   }
 
-  const columns = useMemo<ColumnDef<RoleSummary>[]>(
+  const columns = useMemo<DataTableColumn<RoleSummary>[]>(
     () => [
       {
         id: "name",
@@ -141,12 +194,23 @@ export default function RolesPage() {
           return (
             <Tooltip>
               <TooltipTrigger asChild>
-                <button type="button" disabled={!canManage} className="disabled:cursor-not-allowed disabled:opacity-60" onClick={() => openStatusConfirm(role)}>
-                  <Badge variant={role.isActive ? "success" : "destructive"}>{role.isActive ? "Active" : "Inactive"}</Badge>
+                <button
+                  type="button"
+                  disabled={!canManage}
+                  className="disabled:cursor-not-allowed disabled:opacity-60"
+                  onClick={() => openStatusConfirm(role)}
+                >
+                  <Badge variant={role.isActive ? "success" : "destructive"}>
+                    {role.isActive ? "Active" : "Inactive"}
+                  </Badge>
                 </button>
               </TooltipTrigger>
               <TooltipContent>
-                {canManage ? (role.isActive ? "Deactivate this role" : "Activate this role") : missingPermissionHint(PERMISSIONS.rolesManage)}
+                {canManage
+                  ? role.isActive
+                    ? "Deactivate this role"
+                    : "Activate this role"
+                  : missingPermissionHint(PERMISSIONS.rolesManage)}
               </TooltipContent>
             </Tooltip>
           );
@@ -162,7 +226,12 @@ export default function RolesPage() {
             <div className="flex justify-end items-center gap-1.5">
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Link href={`/roles/${role.id}`} className={cn(buttonVariants({ variant: "outline", size: "icon" }))}>
+                  <Link
+                    href={`/roles/${role.id}`}
+                    className={cn(
+                      buttonVariants({ variant: "outline", size: "icon" }),
+                    )}
+                  >
                     <EyeIcon />
                   </Link>
                 </TooltipTrigger>
@@ -173,30 +242,55 @@ export default function RolesPage() {
                   <Link
                     href={`/roles/${role.id}/edit`}
                     aria-disabled={!canManage}
-                    className={cn(buttonVariants({ variant: "outline", size: "icon" }), !canManage && "pointer-events-none opacity-50")}
+                    className={cn(
+                      buttonVariants({ variant: "outline", size: "icon" }),
+                      !canManage && "pointer-events-none opacity-50",
+                    )}
                   >
                     <PencilIcon />
                   </Link>
                 </TooltipTrigger>
-                <TooltipContent>{canManage ? "Edit role" : missingPermissionHint(PERMISSIONS.rolesManage)}</TooltipContent>
-              </Tooltip>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button size="icon" variant="outline" disabled={!canManage} onClick={() => openStatusConfirm(role)}>
-                    <PowerIcon />
-                  </Button>
-                </TooltipTrigger>
                 <TooltipContent>
-                  {canManage ? (role.isActive ? "Deactivate this role" : "Activate this role") : missingPermissionHint(PERMISSIONS.rolesManage)}
+                  {canManage
+                    ? "Edit role"
+                    : missingPermissionHint(PERMISSIONS.rolesManage)}
                 </TooltipContent>
               </Tooltip>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button size="icon" variant="outline" disabled={!canManage} onClick={() => openDeleteConfirm(role)}>
+                  <Button
+                    size="icon"
+                    variant="outline"
+                    disabled={!canManage}
+                    onClick={() => openStatusConfirm(role)}
+                  >
+                    <PowerIcon />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  {canManage
+                    ? role.isActive
+                      ? "Deactivate this role"
+                      : "Activate this role"
+                    : missingPermissionHint(PERMISSIONS.rolesManage)}
+                </TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    size="icon"
+                    variant="outline"
+                    disabled={!canManage}
+                    onClick={() => openDeleteConfirm(role)}
+                  >
                     <Trash2Icon />
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent>{canManage ? "Delete role" : missingPermissionHint(PERMISSIONS.rolesManage)}</TooltipContent>
+                <TooltipContent>
+                  {canManage
+                    ? "Delete role"
+                    : missingPermissionHint(PERMISSIONS.rolesManage)}
+                </TooltipContent>
               </Tooltip>
             </div>
           );
@@ -206,18 +300,19 @@ export default function RolesPage() {
     [canManage],
   );
 
-  const table = useReactTable({
+  const table = useTable({
+    features,
     data: roles,
     columns,
     state: { sorting, pagination },
     onSortingChange: setSorting,
     onPaginationChange: setPagination,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
   });
 
-  if (!canManage) return <PermissionRequired permission={PERMISSIONS.rolesManage} what="Roles" />;
+  if (!canManage)
+    return (
+      <PermissionRequired permission={PERMISSIONS.rolesManage} what="Roles" />
+    );
 
   const pageRows = table.getRowModel().rows.map((r) => r.original);
 
@@ -243,14 +338,23 @@ export default function RolesPage() {
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle>Roles</CardTitle>
           {canManage && (
-            <Link href="/roles/new" className={cn(buttonVariants({ size: "sm" }))}>
+            <Link
+              href="/roles/new"
+              className={cn(buttonVariants({ size: "sm" }))}
+            >
               <PlusIcon />
               Add role
             </Link>
           )}
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          {isError && <p className="text-sm text-destructive">{error instanceof AuthApiError ? error.message : "Couldn't load roles. Try again."}</p>}
+          {isError && (
+            <p className="text-sm text-destructive">
+              {error instanceof AuthApiError
+                ? error.message
+                : "Couldn't load roles. Try again."}
+            </p>
+          )}
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Input
@@ -261,7 +365,14 @@ export default function RolesPage() {
                 setPagination((p) => ({ ...p, pageIndex: 0 }));
               }}
             />
-            <Select value={status || "all"} onValueChange={(value) => setStatus(value === "all" ? "" : (value as "active" | "inactive"))}>
+            <Select
+              value={status || "all"}
+              onValueChange={(value) =>
+                setStatus(
+                  value === "all" ? "" : (value as "active" | "inactive"),
+                )
+              }
+            >
               <SelectTrigger className="w-full">
                 <SelectValue placeholder="Select status" />
               </SelectTrigger>
@@ -271,7 +382,11 @@ export default function RolesPage() {
                 <SelectItem value="inactive">Inactive</SelectItem>
               </SelectContent>
             </Select>
-            <Button variant="outline" disabled={!search && !status} onClick={clearFilters}>
+            <Button
+              variant="outline"
+              disabled={!search && !status}
+              onClick={clearFilters}
+            >
               Clear
             </Button>
           </div>
@@ -291,7 +406,14 @@ export default function RolesPage() {
                   .getAllColumns()
                   .filter((column) => column.getCanHide())
                   .map((column) => (
-                    <DropdownMenuCheckboxItem key={column.id} className="capitalize" checked={column.getIsVisible()} onCheckedChange={(value) => column.toggleVisibility(!!value)}>
+                    <DropdownMenuCheckboxItem
+                      key={column.id}
+                      className="capitalize"
+                      checked={column.getIsVisible()}
+                      onCheckedChange={(value) =>
+                        column.toggleVisibility(!!value)
+                      }
+                    >
                       {column.id}
                     </DropdownMenuCheckboxItem>
                   ))}
@@ -303,20 +425,45 @@ export default function RolesPage() {
             <TableSkeletonLoader
               columns={[
                 { header: "Name", skeletonType: "text", skeletonWidth: "w-32" },
-                { header: "Slug", skeletonType: "badge", skeletonWidth: "w-20" },
-                { header: "Permissions", skeletonType: "text", skeletonWidth: "w-16" },
-                { header: "Status", width: "w-[100px]", skeletonType: "button" },
-                { header: "Actions", width: "w-[120px]", skeletonType: "actions", skeletonCount: 2 },
+                {
+                  header: "Slug",
+                  skeletonType: "badge",
+                  skeletonWidth: "w-20",
+                },
+                {
+                  header: "Permissions",
+                  skeletonType: "text",
+                  skeletonWidth: "w-16",
+                },
+                {
+                  header: "Status",
+                  width: "w-[100px]",
+                  skeletonType: "button",
+                },
+                {
+                  header: "Actions",
+                  width: "w-[120px]",
+                  skeletonType: "actions",
+                  skeletonCount: 2,
+                },
               ]}
               rows={5}
             />
           ) : roles.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-center">
               <p className="text-lg text-muted-foreground">No data found</p>
-              <p className="mt-2 text-sm text-muted-foreground">Try adjusting your search or filters</p>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Try adjusting your search or filters
+              </p>
             </div>
           ) : (
-            <DataTable columns={columns} data={pageRows} total={total} table={table} onPaginationChange={setPagination} />
+            <DataTable
+              columns={columns}
+              data={pageRows}
+              total={total}
+              table={table}
+              onPaginationChange={setPagination}
+            />
           )}
         </CardContent>
       </Card>

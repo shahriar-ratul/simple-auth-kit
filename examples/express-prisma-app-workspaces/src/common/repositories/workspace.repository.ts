@@ -2,7 +2,6 @@ import { PrismaClient } from '@/database/generated/prisma/client';
 import { bumpAuthzVersion } from '@/common/auth/cache/authz-version';
 import { HttpError } from '@/infra/errors/http-error';
 import { PERMISSION_SLUGS } from '@/modules/auth/permission-slugs';
-import { RbacRepository } from '@/common/repositories/rbac.repository';
 import { toId } from '@/common/helpers/id.helper';
 
 export interface WorkspaceSummary {
@@ -50,10 +49,7 @@ const WORKSPACE_ROLES = [
 ] as const;
 
 export class WorkspaceRepository {
-  constructor(
-    private readonly prisma: PrismaClient,
-    private readonly rbac: RbacRepository,
-  ) {}
+  constructor(private readonly prisma: PrismaClient) {}
 
   /**
    * Creates a workspace, its roles (`WORKSPACE_ROLES`), and its creator's membership holding

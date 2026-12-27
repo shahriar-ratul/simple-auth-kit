@@ -1,3 +1,4 @@
+import { createRequire } from "node:module";
 import "reflect-metadata";
 import { Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
@@ -70,6 +71,10 @@ export async function bootstrap(port: number) {
       AuditLogModule,
     ],
     providers: [
+      // tsx only: `@nestjs/throttler` is CommonJS and NestJS 12 is ESM, and tsx gives its
+      // `require("@nestjs/core")` a second copy of the module, so ThrottlerGuard asks for a
+      // `Reflector` class Nest does not know. A built app (`nest build`) has one copy.
+      createRequire(`${process.cwd()}/`)("@nestjs/core").Reflector,
       { provide: APP_GUARD, useClass: ThrottlerGuard },
       { provide: APP_FILTER, useClass: AuthCoreErrorFilter },
       // RequestLoggerInterceptor first: Nest's first-registered interceptor is outermost, so its

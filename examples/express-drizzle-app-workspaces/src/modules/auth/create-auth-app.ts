@@ -71,7 +71,7 @@ export function createAuthApp(config: AuthConfigInput = {}): Express {
     store: resolvedConfig.authzCache.store ?? new InMemoryAuthzCacheStore(),
     readVersion: () => readAuthzVersion(db),
   });
-  const workspaces = new WorkspaceRepository(db, rbac);
+  const workspaces = new WorkspaceRepository(db);
   const twoFactor = new TwoFactorRepository(db);
   const oauth = new OAuthRepository(db);
   const passwordReset = new PasswordResetRepository(db);

@@ -1,14 +1,28 @@
 "use client";
 
 import { useAbility } from "@casl/react";
-import { type ColumnDef, type PaginationState, type SortingState, getCoreRowModel, getSortedRowModel, useReactTable } from "@tanstack/react-table";
+import {
+  type PaginationState,
+  type SortingState,
+  useTable,
+} from "@tanstack/react-table";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useDebounce } from "use-debounce";
-import { ChevronDownIcon, EyeIcon, PencilIcon, PlusIcon, PowerIcon, Trash2Icon } from "lucide-react";
-import { AuthApiError, type CountrySummary } from "@simple-auth-kit/auth-client";
+import {
+  ChevronDownIcon,
+  EyeIcon,
+  PencilIcon,
+  PlusIcon,
+  PowerIcon,
+  Trash2Icon,
+} from "lucide-react";
+import {
+  AuthApiError,
+  type CountrySummary,
+} from "@simple-auth-kit/auth-client";
 import { AlertModal } from "@/components/alert-modal";
 import { Breadcrumb } from "@/components/breadcrumb";
 import { TableSkeletonLoader } from "@/components/loader/table-skeleton-loader";
@@ -17,13 +31,37 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { DataTable } from "@/components/ui/data-table";
-import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  DataTable,
+  type DataTableColumn,
+  features,
+} from "@/components/ui/data-table";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import { PERMISSIONS, hasPermission, missingPermissionHint, type AppAbility } from "@/lib/ability";
+import {
+  PERMISSIONS,
+  hasPermission,
+  missingPermissionHint,
+  type AppAbility,
+} from "@/lib/ability";
 import { authClient } from "@/lib/auth-client";
 import { useWorkspaceStore } from "@/lib/stores/store-context";
 import { toast } from "sonner";
@@ -40,18 +78,32 @@ export default observer(function CountriesPage() {
   const [searchKey] = useDebounce(search, 500);
   const [status, setStatus] = useState<"" | "active" | "inactive">("");
   const [sorting, setSorting] = useState<SortingState>([]);
-  const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 20 });
+  const [pagination, setPagination] = useState<PaginationState>({
+    pageIndex: 0,
+    pageSize: 20,
+  });
 
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [pendingCountry, setPendingCountry] = useState<CountrySummary | null>(null);
-  const [pendingAction, setPendingAction] = useState<"status" | "delete" | null>(null);
+  const [pendingCountry, setPendingCountry] = useState<CountrySummary | null>(
+    null,
+  );
+  const [pendingAction, setPendingAction] = useState<
+    "status" | "delete" | null
+  >(null);
   const [pendingBusy, setPendingBusy] = useState(false);
 
   // `activeWorkspaceId` is part of the query key, same reasoning as the users list: countries are
   // workspace-scoped, so switching workspace has to re-fetch rather than leave the previous
   // workspace's countries on screen.
   const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ["countries-list", activeWorkspaceId, pagination.pageIndex, pagination.pageSize, searchKey, status],
+    queryKey: [
+      "countries-list",
+      activeWorkspaceId,
+      pagination.pageIndex,
+      pagination.pageSize,
+      searchKey,
+      status,
+    ],
     queryFn: () =>
       authClient.listCountries({
         search: searchKey || undefined,
@@ -97,9 +149,14 @@ export default observer(function CountriesPage() {
     setPendingBusy(true);
     try {
       if (pendingAction === "status") {
-        if (pendingCountry.isActive) await authClient.deactivateCountry(pendingCountry.id);
+        if (pendingCountry.isActive)
+          await authClient.deactivateCountry(pendingCountry.id);
         else await authClient.activateCountry(pendingCountry.id);
-        toast.success(pendingCountry.isActive ? "Country deactivated." : "Country activated.");
+        toast.success(
+          pendingCountry.isActive
+            ? "Country deactivated."
+            : "Country activated.",
+        );
       } else {
         await authClient.deleteCountry(pendingCountry.id);
         toast.success("Country deleted.");
@@ -109,13 +166,17 @@ export default observer(function CountriesPage() {
       setPendingAction(null);
       await refetch();
     } catch (err) {
-      toast.error(err instanceof AuthApiError ? err.message : "That action failed. Try again.");
+      toast.error(
+        err instanceof AuthApiError
+          ? err.message
+          : "That action failed. Try again.",
+      );
     } finally {
       setPendingBusy(false);
     }
   }
 
-  const columns = useMemo<ColumnDef<CountrySummary>[]>(
+  const columns = useMemo<DataTableColumn<CountrySummary>[]>(
     () => [
       {
         id: "flag",
@@ -125,8 +186,16 @@ export default observer(function CountriesPage() {
           const country = row.original;
           return (
             <Avatar className="size-8 rounded-sm">
-              {country.flag && <AvatarImage src={country.flag} alt="" className="object-cover" />}
-              <AvatarFallback className="rounded-sm text-base">{country.emoji || "?"}</AvatarFallback>
+              {country.flag && (
+                <AvatarImage
+                  src={country.flag}
+                  alt=""
+                  className="object-cover"
+                />
+              )}
+              <AvatarFallback className="rounded-sm text-base">
+                {country.emoji || "?"}
+              </AvatarFallback>
             </Avatar>
           );
         },
@@ -136,7 +205,10 @@ export default observer(function CountriesPage() {
         header: "Name",
         accessorFn: (country) => country.name,
         cell: ({ row }) => (
-          <Link href={`/countries/${row.original.id}`} className="font-medium hover:underline">
+          <Link
+            href={`/countries/${row.original.id}`}
+            className="font-medium hover:underline"
+          >
             {row.original.name}
           </Link>
         ),
@@ -151,7 +223,9 @@ export default observer(function CountriesPage() {
         id: "phoneCode",
         header: "Phone code",
         accessorFn: (country) => country.phoneCode,
-        cell: ({ row }) => <span className="text-sm">{row.original.phoneCode}</span>,
+        cell: ({ row }) => (
+          <span className="text-sm">{row.original.phoneCode}</span>
+        ),
       },
       {
         id: "currency",
@@ -160,7 +234,10 @@ export default observer(function CountriesPage() {
         cell: ({ row }) => (
           <span className="text-sm">
             {row.original.currency}
-            <span className="text-xs text-muted-foreground"> · {row.original.currencyName}</span>
+            <span className="text-xs text-muted-foreground">
+              {" "}
+              · {row.original.currencyName}
+            </span>
           </span>
         ),
       },
@@ -168,7 +245,9 @@ export default observer(function CountriesPage() {
         id: "isoCode",
         header: "ISO code",
         accessorFn: (country) => country.isoCode,
-        cell: ({ row }) => <span className="text-sm">{row.original.isoCode}</span>,
+        cell: ({ row }) => (
+          <span className="text-sm">{row.original.isoCode}</span>
+        ),
       },
       {
         id: "status",
@@ -179,12 +258,23 @@ export default observer(function CountriesPage() {
           return (
             <Tooltip>
               <TooltipTrigger asChild>
-                <button type="button" disabled={!canStatus} className="disabled:cursor-not-allowed disabled:opacity-60" onClick={() => openStatusConfirm(country)}>
-                  <Badge variant={country.isActive ? "success" : "destructive"}>{country.isActive ? "Active" : "Inactive"}</Badge>
+                <button
+                  type="button"
+                  disabled={!canStatus}
+                  className="disabled:cursor-not-allowed disabled:opacity-60"
+                  onClick={() => openStatusConfirm(country)}
+                >
+                  <Badge variant={country.isActive ? "success" : "destructive"}>
+                    {country.isActive ? "Active" : "Inactive"}
+                  </Badge>
                 </button>
               </TooltipTrigger>
               <TooltipContent>
-                {canStatus ? (country.isActive ? "Deactivate this country" : "Activate this country") : missingPermissionHint(PERMISSIONS.countriesStatus)}
+                {canStatus
+                  ? country.isActive
+                    ? "Deactivate this country"
+                    : "Activate this country"
+                  : missingPermissionHint(PERMISSIONS.countriesStatus)}
               </TooltipContent>
             </Tooltip>
           );
@@ -194,7 +284,11 @@ export default observer(function CountriesPage() {
         id: "created",
         header: "Created",
         accessorFn: (country) => country.createdAt,
-        cell: ({ row }) => <span className="text-xs text-muted-foreground">{new Date(row.original.createdAt).toLocaleDateString()}</span>,
+        cell: ({ row }) => (
+          <span className="text-xs text-muted-foreground">
+            {new Date(row.original.createdAt).toLocaleDateString()}
+          </span>
+        ),
       },
       {
         id: "actions",
@@ -206,7 +300,12 @@ export default observer(function CountriesPage() {
             <div className="flex justify-end items-center gap-1.5">
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Link href={`/countries/${country.id}`} className={cn(buttonVariants({ variant: "outline", size: "icon" }))}>
+                  <Link
+                    href={`/countries/${country.id}`}
+                    className={cn(
+                      buttonVariants({ variant: "outline", size: "icon" }),
+                    )}
+                  >
                     <EyeIcon />
                   </Link>
                 </TooltipTrigger>
@@ -217,30 +316,55 @@ export default observer(function CountriesPage() {
                   <Link
                     href={`/countries/${country.id}/edit`}
                     aria-disabled={!canManage}
-                    className={cn(buttonVariants({ variant: "outline", size: "icon" }), !canManage && "pointer-events-none opacity-50")}
+                    className={cn(
+                      buttonVariants({ variant: "outline", size: "icon" }),
+                      !canManage && "pointer-events-none opacity-50",
+                    )}
                   >
                     <PencilIcon />
                   </Link>
                 </TooltipTrigger>
-                <TooltipContent>{canManage ? "Edit country" : missingPermissionHint(PERMISSIONS.countriesManage)}</TooltipContent>
-              </Tooltip>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button size="icon" variant="outline" disabled={!canStatus} onClick={() => openStatusConfirm(country)}>
-                    <PowerIcon />
-                  </Button>
-                </TooltipTrigger>
                 <TooltipContent>
-                  {canStatus ? (country.isActive ? "Deactivate this country" : "Activate this country") : missingPermissionHint(PERMISSIONS.countriesStatus)}
+                  {canManage
+                    ? "Edit country"
+                    : missingPermissionHint(PERMISSIONS.countriesManage)}
                 </TooltipContent>
               </Tooltip>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button size="icon" variant="outline" disabled={!canManage} onClick={() => openDeleteConfirm(country)}>
+                  <Button
+                    size="icon"
+                    variant="outline"
+                    disabled={!canStatus}
+                    onClick={() => openStatusConfirm(country)}
+                  >
+                    <PowerIcon />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  {canStatus
+                    ? country.isActive
+                      ? "Deactivate this country"
+                      : "Activate this country"
+                    : missingPermissionHint(PERMISSIONS.countriesStatus)}
+                </TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    size="icon"
+                    variant="outline"
+                    disabled={!canManage}
+                    onClick={() => openDeleteConfirm(country)}
+                  >
                     <Trash2Icon />
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent>{canManage ? "Delete country" : missingPermissionHint(PERMISSIONS.countriesManage)}</TooltipContent>
+                <TooltipContent>
+                  {canManage
+                    ? "Delete country"
+                    : missingPermissionHint(PERMISSIONS.countriesManage)}
+                </TooltipContent>
               </Tooltip>
             </div>
           );
@@ -250,20 +374,24 @@ export default observer(function CountriesPage() {
     [canManage, canStatus],
   );
 
-  const table = useReactTable({
+  const table = useTable({
+    features,
     data: countries,
     columns,
     pageCount: pageCount || -1,
     state: { sorting, pagination },
     onSortingChange: setSorting,
     onPaginationChange: setPagination,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
     manualPagination: true,
-    manualFiltering: true,
   });
 
-  if (!canRead) return <PermissionRequired permission={PERMISSIONS.countriesRead} what="Countries" />;
+  if (!canRead)
+    return (
+      <PermissionRequired
+        permission={PERMISSIONS.countriesRead}
+        what="Countries"
+      />
+    );
 
   return (
     <div className="flex flex-col gap-4">
@@ -287,14 +415,23 @@ export default observer(function CountriesPage() {
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle>Countries</CardTitle>
           {canManage && (
-            <Link href="/countries/new" className={cn(buttonVariants({ size: "sm" }))}>
+            <Link
+              href="/countries/new"
+              className={cn(buttonVariants({ size: "sm" }))}
+            >
               <PlusIcon />
               Add country
             </Link>
           )}
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          {isError && <p className="text-sm text-destructive">{error instanceof AuthApiError ? error.message : "Couldn't load countries. Try again."}</p>}
+          {isError && (
+            <p className="text-sm text-destructive">
+              {error instanceof AuthApiError
+                ? error.message
+                : "Couldn't load countries. Try again."}
+            </p>
+          )}
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Input
@@ -305,7 +442,14 @@ export default observer(function CountriesPage() {
                 setPagination((p) => ({ ...p, pageIndex: 0 }));
               }}
             />
-            <Select value={status || "all"} onValueChange={(value) => setStatus(value === "all" ? "" : (value as "active" | "inactive"))}>
+            <Select
+              value={status || "all"}
+              onValueChange={(value) =>
+                setStatus(
+                  value === "all" ? "" : (value as "active" | "inactive"),
+                )
+              }
+            >
               <SelectTrigger className="w-full">
                 <SelectValue placeholder="Select status" />
               </SelectTrigger>
@@ -315,7 +459,11 @@ export default observer(function CountriesPage() {
                 <SelectItem value="inactive">Inactive</SelectItem>
               </SelectContent>
             </Select>
-            <Button variant="outline" disabled={!search && !status} onClick={clearFilters}>
+            <Button
+              variant="outline"
+              disabled={!search && !status}
+              onClick={clearFilters}
+            >
               Clear
             </Button>
           </div>
@@ -335,7 +483,14 @@ export default observer(function CountriesPage() {
                   .getAllColumns()
                   .filter((column) => column.getCanHide())
                   .map((column) => (
-                    <DropdownMenuCheckboxItem key={column.id} className="capitalize" checked={column.getIsVisible()} onCheckedChange={(value) => column.toggleVisibility(!!value)}>
+                    <DropdownMenuCheckboxItem
+                      key={column.id}
+                      className="capitalize"
+                      checked={column.getIsVisible()}
+                      onCheckedChange={(value) =>
+                        column.toggleVisibility(!!value)
+                      }
+                    >
                       {column.id}
                     </DropdownMenuCheckboxItem>
                   ))}
@@ -348,23 +503,60 @@ export default observer(function CountriesPage() {
               columns={[
                 { header: "Flag", width: "w-[80px]", skeletonType: "avatar" },
                 { header: "Name", skeletonType: "text", skeletonWidth: "w-32" },
-                { header: "Code", skeletonType: "badge", skeletonWidth: "w-16" },
-                { header: "Phone code", skeletonType: "text", skeletonWidth: "w-16" },
-                { header: "Currency", skeletonType: "text", skeletonWidth: "w-24" },
-                { header: "ISO code", skeletonType: "text", skeletonWidth: "w-16" },
-                { header: "Status", width: "w-[100px]", skeletonType: "button" },
-                { header: "Created", skeletonType: "text", skeletonWidth: "w-24" },
-                { header: "Actions", width: "w-[160px]", skeletonType: "actions", skeletonCount: 3 },
+                {
+                  header: "Code",
+                  skeletonType: "badge",
+                  skeletonWidth: "w-16",
+                },
+                {
+                  header: "Phone code",
+                  skeletonType: "text",
+                  skeletonWidth: "w-16",
+                },
+                {
+                  header: "Currency",
+                  skeletonType: "text",
+                  skeletonWidth: "w-24",
+                },
+                {
+                  header: "ISO code",
+                  skeletonType: "text",
+                  skeletonWidth: "w-16",
+                },
+                {
+                  header: "Status",
+                  width: "w-[100px]",
+                  skeletonType: "button",
+                },
+                {
+                  header: "Created",
+                  skeletonType: "text",
+                  skeletonWidth: "w-24",
+                },
+                {
+                  header: "Actions",
+                  width: "w-[160px]",
+                  skeletonType: "actions",
+                  skeletonCount: 3,
+                },
               ]}
               rows={pagination.pageSize > 10 ? 10 : pagination.pageSize}
             />
           ) : countries.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-center">
               <p className="text-lg text-muted-foreground">No data found</p>
-              <p className="mt-2 text-sm text-muted-foreground">Try adjusting your search or filters</p>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Try adjusting your search or filters
+              </p>
             </div>
           ) : (
-            <DataTable columns={columns} data={countries} total={total} table={table} onPaginationChange={setPagination} />
+            <DataTable
+              columns={columns}
+              data={countries}
+              total={total}
+              table={table}
+              onPaginationChange={setPagination}
+            />
           )}
         </CardContent>
       </Card>

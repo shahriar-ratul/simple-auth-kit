@@ -8,12 +8,12 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "argon2": "^0.45.1",
-    "jose": "^6.2.8"
+    "argon2": "^0.45.3",
+    "jose": "^6.3.1"
   },
   "devDependencies": {
-    "@types/node": "^26.2.0",
-    "typescript": "^7.0.2",
-    "vitest": "^4.1.10"
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
   }
 }
