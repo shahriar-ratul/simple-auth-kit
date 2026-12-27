@@ -11,16 +11,16 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@dbml/core": "^9.1.1",
+    "@dbml/core": "^13.1.1",
     "@softwaretechnik/dbml-renderer": "^1.0.31",
-    "next": "^16.3.0",
-    "react": "^19.2.8",
-    "react-dom": "^19.2.8"
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@types/node": "^26.2.0",
-    "@types/react": "^19.2.9",
-    "@types/react-dom": "^19.2.4",
-    "typescript": "^7.0.2"
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^7.1.2"
   }
 }

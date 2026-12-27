@@ -1,12 +1,27 @@
 import { useEffect, useMemo, useState } from "react";
 import { observer } from "mobx-react-lite";
 import { Link } from "react-router-dom";
-import { type ColumnDef, type PaginationState, type SortingState, getCoreRowModel, getSortedRowModel, useReactTable } from "@tanstack/react-table";
+import {
+  type PaginationState,
+  type SortingState,
+  useTable,
+} from "@tanstack/react-table";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useDebounce } from "use-debounce";
-import { ChevronDownIcon, EyeIcon, PlusIcon, PowerIcon, Trash2Icon } from "lucide-react";
+import {
+  ChevronDownIcon,
+  EyeIcon,
+  PlusIcon,
+  PowerIcon,
+  Trash2Icon,
+} from "lucide-react";
 import { toast } from "sonner";
-import { AuthApiError, userIdOf, type RoleSummary, type UserSummary } from "@simple-auth-kit/auth-client";
+import {
+  AuthApiError,
+  userIdOf,
+  type RoleSummary,
+  type UserSummary,
+} from "@simple-auth-kit/auth-client";
 import { PERMISSIONS, useAbility } from "@/lib/ability";
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/cn";
@@ -19,11 +34,30 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { DataTable } from "@/components/ui/data-table";
-import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  DataTable,
+  type DataTableColumn,
+  features,
+} from "@/components/ui/data-table";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 function apiErrorMessage(err: unknown, fallback: string): string {
   return err instanceof AuthApiError ? err.message : fallback;
@@ -56,16 +90,31 @@ export const UsersPage = observer(function UsersPage() {
   const [roleFilter, setRoleFilter] = useState<string[]>([]);
   const [roleCatalog, setRoleCatalog] = useState<RoleSummary[]>([]);
   const [sorting, setSorting] = useState<SortingState>([]);
-  const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 20 });
+  const [pagination, setPagination] = useState<PaginationState>({
+    pageIndex: 0,
+    pageSize: 20,
+  });
 
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pendingUser, setPendingUser] = useState<UserSummary | null>(null);
-  const [pendingAction, setPendingAction] = useState<"block" | "status" | "delete" | null>(null);
+  const [pendingAction, setPendingAction] = useState<
+    "block" | "status" | "delete" | null
+  >(null);
   const [pendingBusy, setPendingBusy] = useState(false);
 
   const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ["users-list", pagination.pageIndex, pagination.pageSize, searchKey],
-    queryFn: () => authClient.listUsers({ search: searchKey || undefined, page: pagination.pageIndex + 1, limit: pagination.pageSize }),
+    queryKey: [
+      "users-list",
+      pagination.pageIndex,
+      pagination.pageSize,
+      searchKey,
+    ],
+    queryFn: () =>
+      authClient.listUsers({
+        search: searchKey || undefined,
+        page: pagination.pageIndex + 1,
+        limit: pagination.pageSize,
+      }),
     placeholderData: keepPreviousData,
   });
 
@@ -74,7 +123,9 @@ export const UsersPage = observer(function UsersPage() {
     authClient
       .listRoles({ activeOnly: true })
       .then(setRoleCatalog)
-      .catch((err) => toast.error(apiErrorMessage(err, "Couldn't load the role catalog.")));
+      .catch((err) =>
+        toast.error(apiErrorMessage(err, "Couldn't load the role catalog.")),
+      );
   }, [canReadRoles]);
 
   const total = data?.meta.total ?? 0;
@@ -87,7 +138,10 @@ export const UsersPage = observer(function UsersPage() {
     let items = data?.items ?? [];
     if (status === "active") items = items.filter((u) => u.isActive);
     if (status === "inactive") items = items.filter((u) => !u.isActive);
-    if (roleFilter.length > 0) items = items.filter((u) => u.roles.some((role) => roleFilter.includes(role)));
+    if (roleFilter.length > 0)
+      items = items.filter((u) =>
+        u.roles.some((role) => roleFilter.includes(role)),
+      );
     return items;
   }, [data, status, roleFilter]);
 
@@ -124,11 +178,15 @@ export const UsersPage = observer(function UsersPage() {
       if (pendingAction === "block") {
         if (pendingUser.blocked) await authClient.unblockUser(userId);
         else await authClient.blockUser(userId);
-        toast.success(pendingUser.blocked ? "User unblocked." : "User blocked.");
+        toast.success(
+          pendingUser.blocked ? "User unblocked." : "User blocked.",
+        );
       } else if (pendingAction === "status") {
         if (pendingUser.isActive) await authClient.deactivateUser(userId);
         else await authClient.activateUser(userId);
-        toast.success(pendingUser.isActive ? "User deactivated." : "User activated.");
+        toast.success(
+          pendingUser.isActive ? "User deactivated." : "User activated.",
+        );
       } else {
         await authClient.deleteUser(userId);
         toast.success("Account deleted.");
@@ -144,7 +202,7 @@ export const UsersPage = observer(function UsersPage() {
     }
   }
 
-  const columns = useMemo<ColumnDef<UserSummary>[]>(
+  const columns = useMemo<DataTableColumn<UserSummary>[]>(
     () => [
       {
         id: "user",
@@ -153,14 +211,23 @@ export const UsersPage = observer(function UsersPage() {
         cell: ({ row }) => {
           const user = row.original;
           return (
-            <Link to={`/users/${userIdOf(user)}`} className="flex items-center gap-2 hover:underline">
+            <Link
+              to={`/users/${userIdOf(user)}`}
+              className="flex items-center gap-2 hover:underline"
+            >
               <Avatar className="size-8">
                 {user.photo && <AvatarImage src={user.photo} alt="" />}
                 <AvatarFallback>{initialsOf(user)}</AvatarFallback>
               </Avatar>
               <div className="flex flex-col">
-                <span className="font-medium">{user.displayName || user.email}</span>
-                {user.displayName ? <span className="text-xs text-muted-foreground">{user.email}</span> : null}
+                <span className="font-medium">
+                  {user.displayName || user.email}
+                </span>
+                {user.displayName ? (
+                  <span className="text-xs text-muted-foreground">
+                    {user.email}
+                  </span>
+                ) : null}
               </div>
             </Link>
           );
@@ -172,7 +239,9 @@ export const UsersPage = observer(function UsersPage() {
         enableSorting: false,
         cell: ({ row }) => (
           <div className="flex flex-wrap gap-1">
-            {row.original.roles.length === 0 ? <span className="text-xs text-muted-foreground">—</span> : null}
+            {row.original.roles.length === 0 ? (
+              <span className="text-xs text-muted-foreground">—</span>
+            ) : null}
             {row.original.roles.map((role) => (
               <Badge key={role} variant="outline">
                 {role}
@@ -192,8 +261,15 @@ export const UsersPage = observer(function UsersPage() {
           return (
             <Tooltip>
               <TooltipTrigger asChild>
-                <button type="button" disabled={!canBlock} className="disabled:cursor-not-allowed disabled:opacity-60" onClick={() => openStatusConfirm(user)}>
-                  <Badge variant={user.isActive ? "success" : "destructive"}>{user.isActive ? "Active" : "Inactive"}</Badge>
+                <button
+                  type="button"
+                  disabled={!canBlock}
+                  className="disabled:cursor-not-allowed disabled:opacity-60"
+                  onClick={() => openStatusConfirm(user)}
+                >
+                  <Badge variant={user.isActive ? "success" : "destructive"}>
+                    {user.isActive ? "Active" : "Inactive"}
+                  </Badge>
                 </button>
               </TooltipTrigger>
               <TooltipContent>
@@ -213,7 +289,9 @@ export const UsersPage = observer(function UsersPage() {
         accessorFn: (user) => user.lastLogin ?? "",
         cell: ({ row }) =>
           row.original.lastLogin ? (
-            <span className="text-xs text-muted-foreground">{new Date(row.original.lastLogin).toLocaleString()}</span>
+            <span className="text-xs text-muted-foreground">
+              {new Date(row.original.lastLogin).toLocaleString()}
+            </span>
           ) : (
             <span className="text-xs text-muted-foreground">Never</span>
           ),
@@ -222,13 +300,21 @@ export const UsersPage = observer(function UsersPage() {
         id: "created",
         header: "Created",
         accessorFn: (user) => user.createdAt,
-        cell: ({ row }) => <span className="text-xs text-muted-foreground">{new Date(row.original.createdAt).toLocaleDateString()}</span>,
+        cell: ({ row }) => (
+          <span className="text-xs text-muted-foreground">
+            {new Date(row.original.createdAt).toLocaleDateString()}
+          </span>
+        ),
       },
       {
         id: "updated",
         header: "Updated",
         accessorFn: (user) => user.updatedAt,
-        cell: ({ row }) => <span className="text-xs text-muted-foreground">{new Date(row.original.updatedAt).toLocaleDateString()}</span>,
+        cell: ({ row }) => (
+          <span className="text-xs text-muted-foreground">
+            {new Date(row.original.updatedAt).toLocaleDateString()}
+          </span>
+        ),
       },
       {
         id: "actions",
@@ -240,10 +326,17 @@ export const UsersPage = observer(function UsersPage() {
           const isSelf = userId === authStore.currentUser?.sub;
           return (
             <div className="flex justify-end items-center gap-1.5">
-              {user.blocked ? <Badge variant="destructive">Blocked</Badge> : null}
+              {user.blocked ? (
+                <Badge variant="destructive">Blocked</Badge>
+              ) : null}
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Link to={`/users/${userId}`} className={cn(buttonVariants({ variant: "outline", size: "icon" }))}>
+                  <Link
+                    to={`/users/${userId}`}
+                    className={cn(
+                      buttonVariants({ variant: "outline", size: "icon" }),
+                    )}
+                  >
                     <EyeIcon />
                   </Link>
                 </TooltipTrigger>
@@ -251,7 +344,12 @@ export const UsersPage = observer(function UsersPage() {
               </Tooltip>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button size="icon" variant="outline" disabled={!canManage || isSelf} onClick={() => openDeleteConfirm(user)}>
+                  <Button
+                    size="icon"
+                    variant="outline"
+                    disabled={!canManage || isSelf}
+                    onClick={() => openDeleteConfirm(user)}
+                  >
                     <Trash2Icon />
                   </Button>
                 </TooltipTrigger>
@@ -265,7 +363,12 @@ export const UsersPage = observer(function UsersPage() {
               </Tooltip>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button size="icon" variant="outline" disabled={!canBlock} onClick={() => openStatusConfirm(user)}>
+                  <Button
+                    size="icon"
+                    variant="outline"
+                    disabled={!canBlock}
+                    onClick={() => openStatusConfirm(user)}
+                  >
                     <PowerIcon />
                   </Button>
                 </TooltipTrigger>
@@ -279,7 +382,12 @@ export const UsersPage = observer(function UsersPage() {
               </Tooltip>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button size="sm" variant={user.blocked ? "outline" : "destructive"} disabled={!canBlock} onClick={() => openBlockConfirm(user)}>
+                  <Button
+                    size="sm"
+                    variant={user.blocked ? "outline" : "destructive"}
+                    disabled={!canBlock}
+                    onClick={() => openBlockConfirm(user)}
+                  >
                     {user.blocked ? "Unblock" : "Block"}
                   </Button>
                 </TooltipTrigger>
@@ -299,17 +407,15 @@ export const UsersPage = observer(function UsersPage() {
     [canBlock, canManage, authStore.currentUser?.sub],
   );
 
-  const table = useReactTable({
+  const table = useTable({
+    features,
     data: users,
     columns,
     pageCount: pageCount || -1,
     state: { sorting, pagination },
     onSortingChange: setSorting,
     onPaginationChange: setPagination,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
     manualPagination: true,
-    manualFiltering: true,
   });
 
   return (
@@ -338,14 +444,21 @@ export const UsersPage = observer(function UsersPage() {
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle>Users</CardTitle>
           {canManage ? (
-            <Link to="/users/new" className={cn(buttonVariants({ size: "sm" }))}>
+            <Link
+              to="/users/new"
+              className={cn(buttonVariants({ size: "sm" }))}
+            >
               <PlusIcon />
               Add user
             </Link>
           ) : null}
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          {isError ? <p className="text-sm text-destructive">{apiErrorMessage(error, "Couldn't load users. Try again.")}</p> : null}
+          {isError ? (
+            <p className="text-sm text-destructive">
+              {apiErrorMessage(error, "Couldn't load users. Try again.")}
+            </p>
+          ) : null}
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Input
@@ -356,7 +469,14 @@ export const UsersPage = observer(function UsersPage() {
                 setPagination((p) => ({ ...p, pageIndex: 0 }));
               }}
             />
-            <Select value={status || "all"} onValueChange={(value) => setStatus(value === "all" ? "" : (value as "active" | "inactive"))}>
+            <Select
+              value={status || "all"}
+              onValueChange={(value) =>
+                setStatus(
+                  value === "all" ? "" : (value as "active" | "inactive"),
+                )
+              }
+            >
               <SelectTrigger className="w-full">
                 <SelectValue placeholder="Select status" />
               </SelectTrigger>
@@ -366,8 +486,19 @@ export const UsersPage = observer(function UsersPage() {
                 <SelectItem value="inactive">Inactive</SelectItem>
               </SelectContent>
             </Select>
-            {canReadRoles ? <RoleMultiSelect roles={roleCatalog} selected={roleFilter} onChange={setRoleFilter} placeholder="Filter by role…" /> : null}
-            <Button variant="outline" disabled={!search && !status && roleFilter.length === 0} onClick={clearFilters}>
+            {canReadRoles ? (
+              <RoleMultiSelect
+                roles={roleCatalog}
+                selected={roleFilter}
+                onChange={setRoleFilter}
+                placeholder="Filter by role…"
+              />
+            ) : null}
+            <Button
+              variant="outline"
+              disabled={!search && !status && roleFilter.length === 0}
+              onClick={clearFilters}
+            >
               Clear
             </Button>
           </div>
@@ -387,7 +518,14 @@ export const UsersPage = observer(function UsersPage() {
                   .getAllColumns()
                   .filter((column) => column.getCanHide())
                   .map((column) => (
-                    <DropdownMenuCheckboxItem key={column.id} className="capitalize" checked={column.getIsVisible()} onCheckedChange={(value) => column.toggleVisibility(!!value)}>
+                    <DropdownMenuCheckboxItem
+                      key={column.id}
+                      className="capitalize"
+                      checked={column.getIsVisible()}
+                      onCheckedChange={(value) =>
+                        column.toggleVisibility(!!value)
+                      }
+                    >
                       {column.id}
                     </DropdownMenuCheckboxItem>
                   ))}
@@ -400,21 +538,50 @@ export const UsersPage = observer(function UsersPage() {
               columns={[
                 { header: "User", skeletonType: "avatar" },
                 { header: "Roles", skeletonType: "badge", skeletonCount: 2 },
-                { header: "Status", width: "w-[100px]", skeletonType: "button" },
-                { header: "Last login", skeletonType: "text", skeletonWidth: "w-32" },
-                { header: "Created", skeletonType: "text", skeletonWidth: "w-24" },
-                { header: "Updated", skeletonType: "text", skeletonWidth: "w-24" },
-                { header: "Actions", width: "w-[190px]", skeletonType: "actions", skeletonCount: 3 },
+                {
+                  header: "Status",
+                  width: "w-[100px]",
+                  skeletonType: "button",
+                },
+                {
+                  header: "Last login",
+                  skeletonType: "text",
+                  skeletonWidth: "w-32",
+                },
+                {
+                  header: "Created",
+                  skeletonType: "text",
+                  skeletonWidth: "w-24",
+                },
+                {
+                  header: "Updated",
+                  skeletonType: "text",
+                  skeletonWidth: "w-24",
+                },
+                {
+                  header: "Actions",
+                  width: "w-[190px]",
+                  skeletonType: "actions",
+                  skeletonCount: 3,
+                },
               ]}
               rows={pagination.pageSize > 10 ? 10 : pagination.pageSize}
             />
           ) : users.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-center">
               <p className="text-lg text-muted-foreground">No data found</p>
-              <p className="mt-2 text-sm text-muted-foreground">Try adjusting your search or filters</p>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Try adjusting your search or filters
+              </p>
             </div>
           ) : (
-            <DataTable columns={columns} data={users} total={total} table={table} onPaginationChange={setPagination} />
+            <DataTable
+              columns={columns}
+              data={users}
+              total={total}
+              table={table}
+              onPaginationChange={setPagination}
+            />
           )}
         </CardContent>
       </Card>

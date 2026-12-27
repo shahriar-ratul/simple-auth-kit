@@ -6,7 +6,6 @@ import {
 } from "@nestjs/common";
 import { PrismaService } from "@/modules/prisma/prisma.service";
 import { PERMISSION_SLUGS } from "@/modules/auth/permission-slugs";
-import { RbacRepository } from "@/common/repositories/rbac.repository";
 import { toId } from "@/common/helpers/id.helper";
 import { bumpAuthzVersion } from "@/common/auth/cache/authz-version";
 
@@ -58,10 +57,7 @@ const WORKSPACE_ROLES = [
 
 @Injectable()
 export class WorkspaceRepository {
-  constructor(
-    @Inject(PrismaService) private readonly prisma: PrismaService,
-    @Inject(RbacRepository) private readonly rbac: RbacRepository,
-  ) {}
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
   /**
    * Creates a workspace, its roles (`WORKSPACE_ROLES`), and its creator's membership holding

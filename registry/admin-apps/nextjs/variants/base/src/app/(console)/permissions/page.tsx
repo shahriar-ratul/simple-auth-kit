@@ -3,20 +3,27 @@
 import { useAbility } from "@casl/react";
 import {
   type Column,
-  type ColumnDef,
   type PaginationState,
   type SortingState,
-  getCoreRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
+  useTable,
 } from "@tanstack/react-table";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, ChevronsUpDownIcon, EyeIcon, PlusIcon, PowerIcon } from "lucide-react";
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  ChevronDownIcon,
+  ChevronsUpDownIcon,
+  EyeIcon,
+  PlusIcon,
+  PowerIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useDebounce } from "use-debounce";
-import { AuthApiError, type PermissionSummary } from "@simple-auth-kit/auth-client";
+import {
+  AuthApiError,
+  type PermissionSummary,
+} from "@simple-auth-kit/auth-client";
 import { toast } from "sonner";
 import { AlertModal } from "@/components/alert-modal";
 import { Breadcrumb } from "@/components/breadcrumb";
@@ -25,20 +32,54 @@ import { PermissionRequired } from "@/components/permission-required";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { DataTable } from "@/components/ui/data-table";
-import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  DataTable,
+  type DataTableColumn,
+  features,
+} from "@/components/ui/data-table";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import { PERMISSIONS, hasPermission, missingPermissionHint, type AppAbility } from "@/lib/ability";
+import {
+  PERMISSIONS,
+  hasPermission,
+  missingPermissionHint,
+  type AppAbility,
+} from "@/lib/ability";
 import { authClient } from "@/lib/auth-client";
 import { PencilIcon } from "lucide-react";
 
-function SortableHeader({ column, children }: { column: Column<PermissionSummary, unknown>; children: React.ReactNode }) {
+function SortableHeader({
+  column,
+  children,
+}: {
+  column: Column<typeof features, PermissionSummary, unknown>;
+  children: React.ReactNode;
+}) {
   const sorted = column.getIsSorted();
   return (
-    <button type="button" className="flex items-center gap-1 font-medium" onClick={column.getToggleSortingHandler()}>
+    <button
+      type="button"
+      className="flex items-center gap-1 font-medium"
+      onClick={column.getToggleSortingHandler()}
+    >
       {children}
       {sorted === "asc" ? (
         <ArrowUpIcon className="size-3.5" />
@@ -60,10 +101,14 @@ export default function PermissionsPage() {
   const [searchKey] = useDebounce(search, 500);
   const [status, setStatus] = useState<"" | "active" | "inactive">("");
   const [sorting, setSorting] = useState<SortingState>([]);
-  const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 20 });
+  const [pagination, setPagination] = useState<PaginationState>({
+    pageIndex: 0,
+    pageSize: 20,
+  });
 
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [pendingPermission, setPendingPermission] = useState<PermissionSummary | null>(null);
+  const [pendingPermission, setPendingPermission] =
+    useState<PermissionSummary | null>(null);
   const [pendingBusy, setPendingBusy] = useState(false);
 
   const { data, isLoading, isError, error, refetch } = useQuery({
@@ -80,7 +125,10 @@ export default function PermissionsPage() {
     if (searchKey) {
       const q = searchKey.toLowerCase();
       items = items.filter(
-        (p) => p.slug.toLowerCase().includes(q) || p.displayName.toLowerCase().includes(q) || p.group.toLowerCase().includes(q),
+        (p) =>
+          p.slug.toLowerCase().includes(q) ||
+          p.displayName.toLowerCase().includes(q) ||
+          p.group.toLowerCase().includes(q),
       );
     }
     if (status === "active") items = items.filter((p) => p.isActive);
@@ -105,47 +153,77 @@ export default function PermissionsPage() {
     if (!pendingPermission) return;
     setPendingBusy(true);
     try {
-      await authClient.definePermission({ slug: pendingPermission.slug, isActive: !pendingPermission.isActive });
-      toast.success(pendingPermission.isActive ? "Permission deactivated." : "Permission activated.");
+      await authClient.definePermission({
+        slug: pendingPermission.slug,
+        isActive: !pendingPermission.isActive,
+      });
+      toast.success(
+        pendingPermission.isActive
+          ? "Permission deactivated."
+          : "Permission activated.",
+      );
       setConfirmOpen(false);
       setPendingPermission(null);
       await refetch();
     } catch (err) {
-      toast.error(err instanceof AuthApiError ? err.message : "Couldn't change this permission's status. Try again.");
+      toast.error(
+        err instanceof AuthApiError
+          ? err.message
+          : "Couldn't change this permission's status. Try again.",
+      );
     } finally {
       setPendingBusy(false);
     }
   }
 
-  const columns = useMemo<ColumnDef<PermissionSummary>[]>(
+  const columns = useMemo<DataTableColumn<PermissionSummary>[]>(
     () => [
       {
         id: "slug",
         accessorKey: "slug",
-        header: ({ column }) => <SortableHeader column={column}>Slug</SortableHeader>,
-        cell: ({ row }) => <span className="font-mono text-xs">{row.original.slug}</span>,
+        header: ({ column }) => (
+          <SortableHeader column={column}>Slug</SortableHeader>
+        ),
+        cell: ({ row }) => (
+          <span className="font-mono text-xs">{row.original.slug}</span>
+        ),
       },
       {
         id: "displayName",
         accessorKey: "displayName",
-        header: ({ column }) => <SortableHeader column={column}>Display name</SortableHeader>,
+        header: ({ column }) => (
+          <SortableHeader column={column}>Display name</SortableHeader>
+        ),
       },
       {
         id: "group",
         accessorKey: "group",
-        header: ({ column }) => <SortableHeader column={column}>Group</SortableHeader>,
-        cell: ({ row }) => <Badge variant="outline">{row.original.group}</Badge>,
+        header: ({ column }) => (
+          <SortableHeader column={column}>Group</SortableHeader>
+        ),
+        cell: ({ row }) => (
+          <Badge variant="outline">{row.original.group}</Badge>
+        ),
       },
       {
         id: "order",
         accessorKey: "order",
-        header: ({ column }) => <SortableHeader column={column}>Order</SortableHeader>,
+        header: ({ column }) => (
+          <SortableHeader column={column}>Order</SortableHeader>
+        ),
       },
       {
         id: "status",
-        header: ({ column }) => <SortableHeader column={column}>Status</SortableHeader>,
-        accessorFn: (permission) => (permission.isActive ? "Active" : "Inactive"),
-        cell: ({ row }) => <Badge variant={row.original.isActive ? "success" : "destructive"}>{row.original.isActive ? "Active" : "Inactive"}</Badge>,
+        header: ({ column }) => (
+          <SortableHeader column={column}>Status</SortableHeader>
+        ),
+        accessorFn: (permission) =>
+          permission.isActive ? "Active" : "Inactive",
+        cell: ({ row }) => (
+          <Badge variant={row.original.isActive ? "success" : "destructive"}>
+            {row.original.isActive ? "Active" : "Inactive"}
+          </Badge>
+        ),
       },
       {
         id: "actions",
@@ -155,7 +233,12 @@ export default function PermissionsPage() {
           <div className="flex justify-end items-center gap-1.5">
             <Tooltip>
               <TooltipTrigger asChild>
-                <Link href={`/permissions/${row.original.id}`} className={cn(buttonVariants({ variant: "outline", size: "icon" }))}>
+                <Link
+                  href={`/permissions/${row.original.id}`}
+                  className={cn(
+                    buttonVariants({ variant: "outline", size: "icon" }),
+                  )}
+                >
                   <EyeIcon />
                 </Link>
               </TooltipTrigger>
@@ -166,16 +249,28 @@ export default function PermissionsPage() {
                 <Link
                   href={`/permissions/${row.original.id}/edit`}
                   aria-disabled={!canDefine}
-                  className={cn(buttonVariants({ variant: "outline", size: "icon" }), !canDefine && "pointer-events-none opacity-50")}
+                  className={cn(
+                    buttonVariants({ variant: "outline", size: "icon" }),
+                    !canDefine && "pointer-events-none opacity-50",
+                  )}
                 >
                   <PencilIcon />
                 </Link>
               </TooltipTrigger>
-              <TooltipContent>{canDefine ? "Edit permission" : missingPermissionHint(PERMISSIONS.permissionsDefine)}</TooltipContent>
+              <TooltipContent>
+                {canDefine
+                  ? "Edit permission"
+                  : missingPermissionHint(PERMISSIONS.permissionsDefine)}
+              </TooltipContent>
             </Tooltip>
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button size="icon" variant="outline" disabled={!canDefine} onClick={() => openStatusConfirm(row.original)}>
+                <Button
+                  size="icon"
+                  variant="outline"
+                  disabled={!canDefine}
+                  onClick={() => openStatusConfirm(row.original)}
+                >
                   <PowerIcon />
                 </Button>
               </TooltipTrigger>
@@ -194,18 +289,22 @@ export default function PermissionsPage() {
     [canDefine],
   );
 
-  const table = useReactTable({
+  const table = useTable({
+    features,
     data: permissions,
     columns,
     state: { sorting, pagination },
     onSortingChange: setSorting,
     onPaginationChange: setPagination,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
   });
 
-  if (!canRead) return <PermissionRequired permission={PERMISSIONS.permissionsRead} what="Permissions" />;
+  if (!canRead)
+    return (
+      <PermissionRequired
+        permission={PERMISSIONS.permissionsRead}
+        what="Permissions"
+      />
+    );
 
   const pageRows = table.getRowModel().rows.map((r) => r.original);
 
@@ -229,14 +328,23 @@ export default function PermissionsPage() {
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle>Permissions</CardTitle>
           {canDefine && (
-            <Link href="/permissions/new" className={cn(buttonVariants({ size: "sm" }))}>
+            <Link
+              href="/permissions/new"
+              className={cn(buttonVariants({ size: "sm" }))}
+            >
               <PlusIcon />
               Add permission
             </Link>
           )}
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          {isError && <p className="text-sm text-destructive">{error instanceof AuthApiError ? error.message : "Couldn't load permissions. Try again."}</p>}
+          {isError && (
+            <p className="text-sm text-destructive">
+              {error instanceof AuthApiError
+                ? error.message
+                : "Couldn't load permissions. Try again."}
+            </p>
+          )}
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Input
@@ -247,7 +355,14 @@ export default function PermissionsPage() {
                 setPagination((p) => ({ ...p, pageIndex: 0 }));
               }}
             />
-            <Select value={status || "all"} onValueChange={(value) => setStatus(value === "all" ? "" : (value as "active" | "inactive"))}>
+            <Select
+              value={status || "all"}
+              onValueChange={(value) =>
+                setStatus(
+                  value === "all" ? "" : (value as "active" | "inactive"),
+                )
+              }
+            >
               <SelectTrigger className="w-full">
                 <SelectValue placeholder="Select status" />
               </SelectTrigger>
@@ -257,7 +372,11 @@ export default function PermissionsPage() {
                 <SelectItem value="inactive">Inactive</SelectItem>
               </SelectContent>
             </Select>
-            <Button variant="outline" disabled={!search && !status} onClick={clearFilters}>
+            <Button
+              variant="outline"
+              disabled={!search && !status}
+              onClick={clearFilters}
+            >
               Clear
             </Button>
           </div>
@@ -277,7 +396,14 @@ export default function PermissionsPage() {
                   .getAllColumns()
                   .filter((column) => column.getCanHide())
                   .map((column) => (
-                    <DropdownMenuCheckboxItem key={column.id} className="capitalize" checked={column.getIsVisible()} onCheckedChange={(value) => column.toggleVisibility(!!value)}>
+                    <DropdownMenuCheckboxItem
+                      key={column.id}
+                      className="capitalize"
+                      checked={column.getIsVisible()}
+                      onCheckedChange={(value) =>
+                        column.toggleVisibility(!!value)
+                      }
+                    >
                       {column.id}
                     </DropdownMenuCheckboxItem>
                   ))}
@@ -289,20 +415,41 @@ export default function PermissionsPage() {
             <TableSkeletonLoader
               columns={[
                 { header: "Slug", skeletonType: "text", skeletonWidth: "w-40" },
-                { header: "Display name", skeletonType: "text", skeletonWidth: "w-32" },
-                { header: "Group", skeletonType: "badge", skeletonWidth: "w-24" },
+                {
+                  header: "Display name",
+                  skeletonType: "text",
+                  skeletonWidth: "w-32",
+                },
+                {
+                  header: "Group",
+                  skeletonType: "badge",
+                  skeletonWidth: "w-24",
+                },
                 { header: "Order", skeletonType: "text", skeletonWidth: "w-8" },
                 { header: "Status", width: "w-[100px]", skeletonType: "badge" },
-                { header: "Actions", width: "w-[100px]", skeletonType: "actions", skeletonCount: 1 },
+                {
+                  header: "Actions",
+                  width: "w-[100px]",
+                  skeletonType: "actions",
+                  skeletonCount: 1,
+                },
               ]}
             />
           ) : permissions.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-center">
               <p className="text-lg text-muted-foreground">No data found</p>
-              <p className="mt-2 text-sm text-muted-foreground">Try adjusting your search or filters</p>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Try adjusting your search or filters
+              </p>
             </div>
           ) : (
-            <DataTable columns={columns} data={pageRows} total={total} table={table} onPaginationChange={setPagination} />
+            <DataTable
+              columns={columns}
+              data={pageRows}
+              total={total}
+              table={table}
+              onPaginationChange={setPagination}
+            />
           )}
         </CardContent>
       </Card>

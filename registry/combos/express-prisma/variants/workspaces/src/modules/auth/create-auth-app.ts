@@ -87,7 +87,7 @@ export function createAuthApp(options: CreateAuthAppOptions = {}): Express {
   const rbac = new RbacRepository(prisma);
   const authzCache =
     options.authzCacheInstance ?? new AuthzCache(rbac, config.authzCache);
-  const workspaces = new WorkspaceRepository(prisma, rbac);
+  const workspaces = new WorkspaceRepository(prisma);
   const twoFactor = new TwoFactorRepository(prisma);
   const oauth = new OAuthRepository(prisma);
   const passwordReset = new PasswordResetRepository(prisma);

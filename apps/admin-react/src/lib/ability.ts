@@ -1,5 +1,4 @@
-import { AbilityBuilder, PureAbility } from "@casl/ability";
-import { createContextualCan } from "@casl/react";
+import { AbilityBuilder, Ability } from "@casl/ability";
 import type { CurrentUser } from "@simple-auth-kit/auth-client";
 import { createContext, useContext } from "react";
 
@@ -9,7 +8,7 @@ import { createContext, useContext } from "react";
  * so the day the backend starts serving CASL rules directly this file is the only one that
  * changes — see `abilityFor` below.
  */
-export type AppAbility = PureAbility<[string, "permission"]>;
+export type AppAbility = Ability<[string, "permission"]>;
 
 /**
  * The backend's permission catalog (`permission-slugs.ts` in every combo), named here so a typo is
@@ -48,21 +47,19 @@ export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
  *
  * **When `/auth/me` grows its `rules` field** (CASL rules serialized with `packRules` from
  * `@casl/ability/extra`), replace the body of this function with
- * `new PureAbility(unpackRules(user.rules))` and delete the builder loop. Nothing else in the
+ * `new Ability(unpackRules(user.rules))` and delete the builder loop. Nothing else in the
  * app moves: call sites already ask this ability rather than reading `permissions`, and the
  * `PERMISSIONS` keys above stay valid as the actions those rules carry. Until the field exists,
  * `permissions` is the input.
  */
 export function abilityFor(user: CurrentUser | null): AppAbility {
-  const { can, build } = new AbilityBuilder<AppAbility>(PureAbility);
+  const { can, build } = new AbilityBuilder<AppAbility>(Ability);
   for (const permission of user?.permissions ?? [])
     can(permission, "permission");
   return build();
 }
 
 export const AbilityContext = createContext<AppAbility>(abilityFor(null));
-
-export const Can = createContextualCan(AbilityContext.Consumer);
 
 export function useAbility(): AppAbility {
   return useContext(AbilityContext);

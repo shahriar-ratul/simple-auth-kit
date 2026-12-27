@@ -21,6 +21,10 @@ allowBuilds:
 minimumReleaseAge: 0
 
 overrides:
+  # @prisma/adapter-pg pins its own pg / @types/pg; two copies make `Pool` structurally
+  # incompatible in the combos' type check. Keep one copy.
+  pg: 8.23.1
+  "@types/pg": 8.23.1
   # react-native-css@3.0.7 (the engine under nativewind@5.0.0-preview.4) drives lightningcss
   # through a JS visitor, and lightningcss >= 1.31.0 changed how optional struct fields
   # round-trip through that visitor. The result is a hard bundling failure on the very first

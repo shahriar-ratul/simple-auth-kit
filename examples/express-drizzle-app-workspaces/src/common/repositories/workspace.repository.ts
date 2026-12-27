@@ -1,7 +1,6 @@
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import type { Database } from '@/common/config/db';
 import { PERMISSION_SLUGS } from '@/modules/auth/permission-slugs';
-import { RbacRepository } from '@/common/repositories/rbac.repository';
 import { permissionRole, permissions, roleMember, roles, users, workspaceMembers, workspaces } from '@/database/schema';
 import { HttpError } from '@/infra/errors/http-error';
 import { toId } from '@/common/helpers/id.helper';
@@ -52,10 +51,7 @@ const WORKSPACE_ROLES = [
 ] as const;
 
 export class WorkspaceRepository {
-  constructor(
-    private readonly db: Database,
-    private readonly rbac: RbacRepository,
-  ) {}
+  constructor(private readonly db: Database) {}
 
   /**
    * Creates a workspace, its roles (`WORKSPACE_ROLES`), and its creator's membership holding

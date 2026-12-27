@@ -1,14 +1,28 @@
 "use client";
 
 import { useAbility } from "@casl/react";
-import { type ColumnDef, type PaginationState, type SortingState, getCoreRowModel, getSortedRowModel, useReactTable } from "@tanstack/react-table";
+import {
+  type PaginationState,
+  type SortingState,
+  useTable,
+} from "@tanstack/react-table";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useDebounce } from "use-debounce";
 import { format } from "date-fns";
-import { ChevronDownIcon, EyeIcon, PencilIcon, PlusIcon, PowerIcon, Trash2Icon } from "lucide-react";
-import { AuthApiError, type LanguageSummary } from "@simple-auth-kit/auth-client";
+import {
+  ChevronDownIcon,
+  EyeIcon,
+  PencilIcon,
+  PlusIcon,
+  PowerIcon,
+  Trash2Icon,
+} from "lucide-react";
+import {
+  AuthApiError,
+  type LanguageSummary,
+} from "@simple-auth-kit/auth-client";
 import { AlertModal } from "@/components/alert-modal";
 import { Breadcrumb } from "@/components/breadcrumb";
 import { TableSkeletonLoader } from "@/components/loader/table-skeleton-loader";
@@ -16,13 +30,37 @@ import { PermissionRequired } from "@/components/permission-required";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { DataTable } from "@/components/ui/data-table";
-import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  DataTable,
+  type DataTableColumn,
+  features,
+} from "@/components/ui/data-table";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import { PERMISSIONS, hasPermission, missingPermissionHint, type AppAbility } from "@/lib/ability";
+import {
+  PERMISSIONS,
+  hasPermission,
+  missingPermissionHint,
+  type AppAbility,
+} from "@/lib/ability";
 import { authClient } from "@/lib/auth-client";
 import { toast } from "sonner";
 
@@ -36,15 +74,27 @@ export default function LanguagesPage() {
   const [searchKey] = useDebounce(search, 500);
   const [status, setStatus] = useState<"" | "active" | "inactive">("");
   const [sorting, setSorting] = useState<SortingState>([]);
-  const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 20 });
+  const [pagination, setPagination] = useState<PaginationState>({
+    pageIndex: 0,
+    pageSize: 20,
+  });
 
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [pendingLanguage, setPendingLanguage] = useState<LanguageSummary | null>(null);
-  const [pendingAction, setPendingAction] = useState<"status" | "delete" | null>(null);
+  const [pendingLanguage, setPendingLanguage] =
+    useState<LanguageSummary | null>(null);
+  const [pendingAction, setPendingAction] = useState<
+    "status" | "delete" | null
+  >(null);
   const [pendingBusy, setPendingBusy] = useState(false);
 
   const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ["languages-list", pagination.pageIndex, pagination.pageSize, searchKey, status],
+    queryKey: [
+      "languages-list",
+      pagination.pageIndex,
+      pagination.pageSize,
+      searchKey,
+      status,
+    ],
     queryFn: () =>
       authClient.listLanguages({
         search: searchKey || undefined,
@@ -90,9 +140,14 @@ export default function LanguagesPage() {
     setPendingBusy(true);
     try {
       if (pendingAction === "status") {
-        if (pendingLanguage.isActive) await authClient.deactivateLanguage(pendingLanguage.id);
+        if (pendingLanguage.isActive)
+          await authClient.deactivateLanguage(pendingLanguage.id);
         else await authClient.activateLanguage(pendingLanguage.id);
-        toast.success(pendingLanguage.isActive ? "Language deactivated." : "Language activated.");
+        toast.success(
+          pendingLanguage.isActive
+            ? "Language deactivated."
+            : "Language activated.",
+        );
       } else {
         await authClient.deleteLanguage(pendingLanguage.id);
         toast.success("Language deleted.");
@@ -102,13 +157,17 @@ export default function LanguagesPage() {
       setPendingAction(null);
       await refetch();
     } catch (err) {
-      toast.error(err instanceof AuthApiError ? err.message : "That action failed. Try again.");
+      toast.error(
+        err instanceof AuthApiError
+          ? err.message
+          : "That action failed. Try again.",
+      );
     } finally {
       setPendingBusy(false);
     }
   }
 
-  const columns = useMemo<ColumnDef<LanguageSummary>[]>(
+  const columns = useMemo<DataTableColumn<LanguageSummary>[]>(
     () => [
       {
         id: "name",
@@ -116,10 +175,15 @@ export default function LanguagesPage() {
         accessorFn: (language) => language.name,
         cell: ({ row }) => (
           <div className="flex items-center gap-2">
-            <Link href={`/languages/${row.original.id}`} className="font-medium hover:underline">
+            <Link
+              href={`/languages/${row.original.id}`}
+              className="font-medium hover:underline"
+            >
               {row.original.name}
             </Link>
-            {row.original.isDefault && <Badge variant="secondary">Default</Badge>}
+            {row.original.isDefault && (
+              <Badge variant="secondary">Default</Badge>
+            )}
           </div>
         ),
       },
@@ -127,7 +191,9 @@ export default function LanguagesPage() {
         id: "nativeName",
         header: "Native name",
         accessorFn: (language) => language.nativeName,
-        cell: ({ row }) => <span className="text-sm">{row.original.nativeName}</span>,
+        cell: ({ row }) => (
+          <span className="text-sm">{row.original.nativeName}</span>
+        ),
       },
       {
         id: "code",
@@ -139,7 +205,13 @@ export default function LanguagesPage() {
         id: "direction",
         header: "Direction",
         accessorFn: (language) => language.direction,
-        cell: ({ row }) => <Badge variant={row.original.direction === "rtl" ? "secondary" : "outline"}>{row.original.direction.toUpperCase()}</Badge>,
+        cell: ({ row }) => (
+          <Badge
+            variant={row.original.direction === "rtl" ? "secondary" : "outline"}
+          >
+            {row.original.direction.toUpperCase()}
+          </Badge>
+        ),
       },
       {
         id: "status",
@@ -150,12 +222,25 @@ export default function LanguagesPage() {
           return (
             <Tooltip>
               <TooltipTrigger asChild>
-                <button type="button" disabled={!canStatus} className="disabled:cursor-not-allowed disabled:opacity-60" onClick={() => openStatusConfirm(language)}>
-                  <Badge variant={language.isActive ? "success" : "destructive"}>{language.isActive ? "Active" : "Inactive"}</Badge>
+                <button
+                  type="button"
+                  disabled={!canStatus}
+                  className="disabled:cursor-not-allowed disabled:opacity-60"
+                  onClick={() => openStatusConfirm(language)}
+                >
+                  <Badge
+                    variant={language.isActive ? "success" : "destructive"}
+                  >
+                    {language.isActive ? "Active" : "Inactive"}
+                  </Badge>
                 </button>
               </TooltipTrigger>
               <TooltipContent>
-                {canStatus ? (language.isActive ? "Deactivate this language" : "Activate this language") : missingPermissionHint(PERMISSIONS.languagesStatus)}
+                {canStatus
+                  ? language.isActive
+                    ? "Deactivate this language"
+                    : "Activate this language"
+                  : missingPermissionHint(PERMISSIONS.languagesStatus)}
               </TooltipContent>
             </Tooltip>
           );
@@ -165,7 +250,11 @@ export default function LanguagesPage() {
         id: "created",
         header: "Created",
         accessorFn: (language) => language.createdAt,
-        cell: ({ row }) => <span className="text-xs text-muted-foreground">{format(new Date(row.original.createdAt), "dd MMM yyyy")}</span>,
+        cell: ({ row }) => (
+          <span className="text-xs text-muted-foreground">
+            {format(new Date(row.original.createdAt), "dd MMM yyyy")}
+          </span>
+        ),
       },
       {
         id: "actions",
@@ -177,7 +266,12 @@ export default function LanguagesPage() {
             <div className="flex justify-end items-center gap-1.5">
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Link href={`/languages/${language.id}`} className={cn(buttonVariants({ variant: "outline", size: "icon" }))}>
+                  <Link
+                    href={`/languages/${language.id}`}
+                    className={cn(
+                      buttonVariants({ variant: "outline", size: "icon" }),
+                    )}
+                  >
                     <EyeIcon />
                   </Link>
                 </TooltipTrigger>
@@ -188,30 +282,55 @@ export default function LanguagesPage() {
                   <Link
                     href={`/languages/${language.id}/edit`}
                     aria-disabled={!canManage}
-                    className={cn(buttonVariants({ variant: "outline", size: "icon" }), !canManage && "pointer-events-none opacity-50")}
+                    className={cn(
+                      buttonVariants({ variant: "outline", size: "icon" }),
+                      !canManage && "pointer-events-none opacity-50",
+                    )}
                   >
                     <PencilIcon />
                   </Link>
                 </TooltipTrigger>
-                <TooltipContent>{canManage ? "Edit language" : missingPermissionHint(PERMISSIONS.languagesManage)}</TooltipContent>
-              </Tooltip>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button size="icon" variant="outline" disabled={!canStatus} onClick={() => openStatusConfirm(language)}>
-                    <PowerIcon />
-                  </Button>
-                </TooltipTrigger>
                 <TooltipContent>
-                  {canStatus ? (language.isActive ? "Deactivate this language" : "Activate this language") : missingPermissionHint(PERMISSIONS.languagesStatus)}
+                  {canManage
+                    ? "Edit language"
+                    : missingPermissionHint(PERMISSIONS.languagesManage)}
                 </TooltipContent>
               </Tooltip>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button size="icon" variant="outline" disabled={!canManage} onClick={() => openDeleteConfirm(language)}>
+                  <Button
+                    size="icon"
+                    variant="outline"
+                    disabled={!canStatus}
+                    onClick={() => openStatusConfirm(language)}
+                  >
+                    <PowerIcon />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  {canStatus
+                    ? language.isActive
+                      ? "Deactivate this language"
+                      : "Activate this language"
+                    : missingPermissionHint(PERMISSIONS.languagesStatus)}
+                </TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    size="icon"
+                    variant="outline"
+                    disabled={!canManage}
+                    onClick={() => openDeleteConfirm(language)}
+                  >
                     <Trash2Icon />
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent>{canManage ? "Delete language" : missingPermissionHint(PERMISSIONS.languagesManage)}</TooltipContent>
+                <TooltipContent>
+                  {canManage
+                    ? "Delete language"
+                    : missingPermissionHint(PERMISSIONS.languagesManage)}
+                </TooltipContent>
               </Tooltip>
             </div>
           );
@@ -221,20 +340,24 @@ export default function LanguagesPage() {
     [canManage, canStatus],
   );
 
-  const table = useReactTable({
+  const table = useTable({
+    features,
     data: languages,
     columns,
     pageCount: pageCount || -1,
     state: { sorting, pagination },
     onSortingChange: setSorting,
     onPaginationChange: setPagination,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
     manualPagination: true,
-    manualFiltering: true,
   });
 
-  if (!canRead) return <PermissionRequired permission={PERMISSIONS.languagesRead} what="Languages" />;
+  if (!canRead)
+    return (
+      <PermissionRequired
+        permission={PERMISSIONS.languagesRead}
+        what="Languages"
+      />
+    );
 
   return (
     <div className="flex flex-col gap-4">
@@ -258,14 +381,23 @@ export default function LanguagesPage() {
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle>Languages</CardTitle>
           {canManage && (
-            <Link href="/languages/new" className={cn(buttonVariants({ size: "sm" }))}>
+            <Link
+              href="/languages/new"
+              className={cn(buttonVariants({ size: "sm" }))}
+            >
               <PlusIcon />
               Add language
             </Link>
           )}
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          {isError && <p className="text-sm text-destructive">{error instanceof AuthApiError ? error.message : "Couldn't load languages. Try again."}</p>}
+          {isError && (
+            <p className="text-sm text-destructive">
+              {error instanceof AuthApiError
+                ? error.message
+                : "Couldn't load languages. Try again."}
+            </p>
+          )}
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Input
@@ -276,7 +408,14 @@ export default function LanguagesPage() {
                 setPagination((p) => ({ ...p, pageIndex: 0 }));
               }}
             />
-            <Select value={status || "all"} onValueChange={(value) => setStatus(value === "all" ? "" : (value as "active" | "inactive"))}>
+            <Select
+              value={status || "all"}
+              onValueChange={(value) =>
+                setStatus(
+                  value === "all" ? "" : (value as "active" | "inactive"),
+                )
+              }
+            >
               <SelectTrigger className="w-full">
                 <SelectValue placeholder="Select status" />
               </SelectTrigger>
@@ -286,7 +425,11 @@ export default function LanguagesPage() {
                 <SelectItem value="inactive">Inactive</SelectItem>
               </SelectContent>
             </Select>
-            <Button variant="outline" disabled={!search && !status} onClick={clearFilters}>
+            <Button
+              variant="outline"
+              disabled={!search && !status}
+              onClick={clearFilters}
+            >
               Clear
             </Button>
           </div>
@@ -306,7 +449,14 @@ export default function LanguagesPage() {
                   .getAllColumns()
                   .filter((column) => column.getCanHide())
                   .map((column) => (
-                    <DropdownMenuCheckboxItem key={column.id} className="capitalize" checked={column.getIsVisible()} onCheckedChange={(value) => column.toggleVisibility(!!value)}>
+                    <DropdownMenuCheckboxItem
+                      key={column.id}
+                      className="capitalize"
+                      checked={column.getIsVisible()}
+                      onCheckedChange={(value) =>
+                        column.toggleVisibility(!!value)
+                      }
+                    >
                       {column.id}
                     </DropdownMenuCheckboxItem>
                   ))}
@@ -318,22 +468,55 @@ export default function LanguagesPage() {
             <TableSkeletonLoader
               columns={[
                 { header: "Name", skeletonType: "text", skeletonWidth: "w-32" },
-                { header: "Native name", skeletonType: "text", skeletonWidth: "w-32" },
-                { header: "Code", skeletonType: "badge", skeletonWidth: "w-16" },
-                { header: "Direction", skeletonType: "badge", skeletonWidth: "w-16" },
-                { header: "Status", width: "w-[100px]", skeletonType: "button" },
-                { header: "Created", skeletonType: "text", skeletonWidth: "w-24" },
-                { header: "Actions", width: "w-[160px]", skeletonType: "actions", skeletonCount: 3 },
+                {
+                  header: "Native name",
+                  skeletonType: "text",
+                  skeletonWidth: "w-32",
+                },
+                {
+                  header: "Code",
+                  skeletonType: "badge",
+                  skeletonWidth: "w-16",
+                },
+                {
+                  header: "Direction",
+                  skeletonType: "badge",
+                  skeletonWidth: "w-16",
+                },
+                {
+                  header: "Status",
+                  width: "w-[100px]",
+                  skeletonType: "button",
+                },
+                {
+                  header: "Created",
+                  skeletonType: "text",
+                  skeletonWidth: "w-24",
+                },
+                {
+                  header: "Actions",
+                  width: "w-[160px]",
+                  skeletonType: "actions",
+                  skeletonCount: 3,
+                },
               ]}
               rows={pagination.pageSize > 10 ? 10 : pagination.pageSize}
             />
           ) : languages.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-center">
               <p className="text-lg text-muted-foreground">No data found</p>
-              <p className="mt-2 text-sm text-muted-foreground">Try adjusting your search or filters</p>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Try adjusting your search or filters
+              </p>
             </div>
           ) : (
-            <DataTable columns={columns} data={languages} total={total} table={table} onPaginationChange={setPagination} />
+            <DataTable
+              columns={columns}
+              data={languages}
+              total={total}
+              table={table}
+              onPaginationChange={setPagination}
+            />
           )}
         </CardContent>
       </Card>
